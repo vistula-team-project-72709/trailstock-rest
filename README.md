@@ -1,2 +1,123 @@
-# trailstock-rest
-Outdoor gear inventory with local CRUD and a server-side REST connection to a partner catalog.
+# Trailstock
+
+An outdoor gear catalog for the Cross-Application REST API Integration assignment. The local inventory supports creating, viewing, updating and deleting products. The partner inventory is read-only. Search and stock filters apply to both sections.
+
+| Student | ID | Repository | Application |
+| --- | --- | --- | --- |
+| Artem Yuhai | 72709 | [Trailstock](https://github.com/vistula-team-project-72709/trailstock-rest) | Deployment pending |
+| Kyrylo Yun | 71608 | Pending | Pending |
+
+**Integration status** — tested with two local HTTP servers. The live partner connection is pending.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  A["Trailstock web UI"] --> B["Trailstock backend · 72709"]
+  C["Partner web UI"] --> D["Partner backend · 71608"]
+  B -->|Local CRUD| E[("Trailstock database")]
+  D -->|Local CRUD| F[("Partner database")]
+  B -->|GET /api/products| D
+  D -->|GET /api/products| B
+```
+
+The browser calls its own backend. Each backend exposes only its own records at `GET /api/products`. Trailstock calls the partner URL from `GET /api/external` and never connects to the other database. Keeping the two routes separate prevents recursive API requests.
+
+The two sections load independently. A missing partner URL returns 503. If the partner times out after 4.5 seconds, returns an HTTP error or sends invalid data, the external endpoint returns 502. Local operations remain available. Click the refresh button to retry.
+
+## Run locally
+
+Install Node.js 24 or newer. The local server uses the built-in HTTP and SQLite modules and needs no package installation.
+
+```sh
+git clone https://github.com/vistula-team-project-72709/trailstock-rest.git
+cd trailstock-rest
+node server.js
+```
+
+Open [the catalog](http://127.0.0.1:8080) or [the JSON API](http://127.0.0.1:8080/api/products). The first product request initializes five sample products. The local database is saved in `trailstock.sqlite`. Stop with Ctrl+C.
+
+To connect to the partner, set `PARTNER_API_URL` to the complete HTTPS product-list endpoint before starting the server. In PowerShell, replace the example address below with the real URL.
+
+```powershell
+$env:PARTNER_API_URL = "https://partner.example/api/products"
+node server.js
+```
+
+For a two-way test, stop the single server and run `node demo.js`. Open [Trailstock](http://127.0.0.1:8080) and [the test supplier](http://127.0.0.1:8081). Each instance uses its own SQLite file. Add a product on one side and refresh the other, then repeat in reverse. Run `node --test tests.js` for automated CRUD, isolation, outage, recovery, validation and restart checks.
+
+## REST API
+
+| Method | Path | Success |
+| --- | --- | --- |
+| GET | `/api/products` | 200, local products |
+| GET | `/api/products/{id}` | 200, one local product |
+| POST | `/api/products` | 201, created product |
+| PUT | `/api/products/{id}` | 200, replaced product |
+| DELETE | `/api/products/{id}` | 204, empty body |
+| GET | `/api/external` | 200, partner products |
+| GET | `/api/store` | 200, store name |
+
+### Partner contract
+
+Send a plain GET request without an editor key. Return a JSON array with positive integer IDs, a name (1–80 characters), category (1–36 characters), price in PLN (0–999999.99 with at most two decimal places) and integer stock (0–99999). Each ID belongs to its source. Empty catalogs return `[]`.
+
+```sh
+curl http://127.0.0.1:8080/api/products
+```
+
+Example response for a catalog with one item
+
+```json
+[
+  {"id":1,"name":"Ridgeline 32L Pack","category":"Backpacks","price":349,"stock":12}
+]
+```
+
+### Local CRUD example
+
+The browser generates a random editor key and stores it in local storage. Products are public. Only the creating browser can edit or remove its entries through the interface. Clearing browser storage loses that access. Seed products are read-only in the public interface. The server stores only a hash of the key. An optional server-side `ADMIN_KEY` permits maintenance. Keep it private.
+
+The following PowerShell commands create a product, read it, change its stock and delete it.
+
+```powershell
+$api = "http://127.0.0.1:8080/api/products"
+$headers = @{"X-Editor-Key" = [guid]::NewGuid().ToString()}
+$item = @{name="Aspen Daypack"; category="Backpacks"; price=165; stock=11}
+$created = Invoke-RestMethod $api -Method Post -Headers $headers -ContentType "application/json" -Body ($item | ConvertTo-Json)
+$url = "$api/$($created.id)"
+Invoke-RestMethod $url
+$item.stock = 6
+Invoke-RestMethod $url -Method Put -Headers $headers -ContentType "application/json" -Body ($item | ConvertTo-Json)
+Invoke-RestMethod $url -Method Delete -Headers $headers
+```
+
+Example PUT response with the creator's key
+
+```json
+{"id":6,"name":"Aspen Daypack","category":"Backpacks","price":165,"stock":6,"editable":true}
+```
+
+Invalid input returns 400, an absent or invalid key returns 401, a different owner's key returns 403 and a missing product returns 404. Writes require JSON for POST and PUT. An unavailable partner returns a JSON error such as
+
+```json
+{"error":"Partner catalog unavailable. Try refreshing in a moment."}
+```
+
+## Deployment
+
+The Worker uses the same REST handler as the local server. Run `node build.js` to bundle the interface and backend. Cloudflare D1 is bound as `DB`. The table definition is in `drizzle/0000_products.sql`. For a separate deployment, create a separate D1 database, change its name and ID in `wrangler.jsonc`, apply the SQL schema and deploy with Wrangler. Set `PARTNER_API_URL` in the Worker's runtime settings and redeploy. The partner should point their backend at Trailstock's public `/api/products` route.
+
+## Screenshots
+
+These screenshots use the local test supplier from `demo.js`. Its sample inventory is independent of Kyrylo's application.
+
+### Local and external inventory
+
+The Aspen Daypack row shows the edit and delete controls available to its creator.
+
+![Trailstock local inventory and external test supplier](screenshots/catalog.jpg)
+
+### Search across both sources
+
+![Backpacks from the local inventory and the test supplier](screenshots/search.jpg)
