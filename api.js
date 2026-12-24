@@ -58,16 +58,31 @@ function partnerProduct(row) {
 
 async function remote(url) {
   if (!url) return error('Partner API is not connected yet.', 503)
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 4500)
+  let stage = 'connection'
   try {
     const response = await fetch(url, {
-      headers: {Accept:'application/json'}, redirect:'error', signal:AbortSignal.timeout(4500)
+      headers: {Accept:'application/json', 'User-Agent':'Trailstock/1.0'},
+      signal:controller.signal
     })
-    if (!response.ok) throw new Error()
+    if (!response.ok) return error('Partner API returned HTTP ' + response.status + '.', 502)
+    stage = 'response'
     const rows = await readJson(response, 1000000)
     if (!Array.isArray(rows)) throw new Error()
+    stage = 'products'
     return json(rows.map(partnerProduct))
-  } catch {
-    return error('Partner catalog unavailable. Try refreshing in a moment.', 502)
+  } catch (e) {
+    if (controller.signal.aborted) return error('Partner API timed out. Try refreshing.', 502)
+    console.warn('Partner request failed', stage, e.name)
+    const messages = {
+      connection:'Partner API could not be reached. Try refreshing.',
+      response:'Partner API returned an invalid product list.',
+      products:'Partner products do not match the expected format.'
+    }
+    return error(messages[stage], 502)
+  } finally {
+    clearTimeout(timeout)
   }
 }
 
