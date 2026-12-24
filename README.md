@@ -4,10 +4,14 @@ An outdoor gear catalog for the Cross-Application REST API Integration assignmen
 
 | Student | ID | Repository | Application |
 | --- | --- | --- | --- |
-| Artem Yuhai | 72709 | [Trailstock](https://github.com/vistula-team-project-72709/trailstock-rest) | Deployment pending |
+| Artem Yuhai | 72709 | [Trailstock](https://github.com/vistula-team-project-72709/trailstock-rest) | [Live application](https://trailstock-rest.ayuhai1.workers.dev/) · [Products API](https://trailstock-rest.ayuhai1.workers.dev/api/products) |
 | Kyrylo Yun | 71608 | Pending | Pending |
 
-**Integration status** — tested with two local HTTP servers. The live partner connection is pending.
+**Public application** — https://trailstock-rest.ayuhai1.workers.dev/
+
+**Endpoint for the partner backend** — https://trailstock-rest.ayuhai1.workers.dev/api/products
+
+**Integration status** — local CRUD and the public REST response were verified on Cloudflare. Two-way exchange was tested with two local HTTP servers. The live partner connection is pending.
 
 ## Architecture
 
@@ -63,7 +67,7 @@ For a two-way test, stop the single server and run `node demo.js`. Open [Trailst
 Send a plain GET request without an editor key. Return a JSON array with positive integer IDs, a name (1–80 characters), category (1–36 characters), price in PLN (0–999999.99 with at most two decimal places) and integer stock (0–99999). Each ID belongs to its source. Empty catalogs return `[]`.
 
 ```sh
-curl http://127.0.0.1:8080/api/products
+curl https://trailstock-rest.ayuhai1.workers.dev/api/products
 ```
 
 Example response for a catalog with one item
