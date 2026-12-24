@@ -66,7 +66,7 @@ For a two-way test, stop the single server and run `node demo.js`. Open [Trailst
 
 Both backends request `GET /api/products` without an editor key. The [shared format](https://github.com/vistula-team-project-71608/study-market/blob/main/docs/api-contract.md) requires an ID, a name and a numeric price. Prices are in PLN. Each ID belongs to its source. Empty catalogs return `[]`.
 
-Trailstock requires a name (1–80 characters), category (1–36 characters), price (0–999999.99 with at most two decimal places) and integer stock (0–99999) for local writes. StudyMarket supplies a description and currency. Trailstock displays the description under the product name, uses “Study supplies” when the category is missing and shows “Unknown” when stock is absent.
+Trailstock requires a name (1–80 characters), category (1–36 characters), price (0–999999.99 with at most two decimal places) and integer stock (0–99999) for local writes. StudyMarket supplies a category, stock quantity, description and currency. Trailstock displays the description under the product name, uses “Study supplies” when the category is missing and shows “Unknown” when stock is absent.
 
 ```sh
 curl https://trailstock-rest.ayuhai1.workers.dev/api/products
@@ -107,7 +107,7 @@ Example PUT response with the creator's key
 Invalid input returns 400, an absent or invalid key returns 401, a different owner's key returns 403 and a missing product returns 404. Writes require JSON for POST and PUT. An unavailable partner returns a JSON error such as
 
 ```json
-{"error":"Partner catalog unavailable. Try refreshing in a moment."}
+{"error":"Partner API could not be reached. Try refreshing."}
 ```
 
 ## Deployment
@@ -116,11 +116,21 @@ The Worker uses the same REST handler as the local server. Run `node build.js` t
 
 ## Screenshots
 
-These screenshots use the local test supplier from `demo.js`. Its sample inventory is independent of Kyrylo's application.
+### Trailstock on Cloudflare
 
-### Local and external inventory
+Trailstock lists its five outdoor products under **Our products**. The **Partner products** table shows five study supplies fetched from StudyMarket by the Worker.
 
-The Aspen Daypack row shows the edit and delete controls available to its creator.
+![Trailstock showing outdoor gear and StudyMarket supplies](screenshots/trailstock-live.jpg)
+
+### StudyMarket on Vercel
+
+StudyMarket shows the same two inventories from the other side. Its backend retrieves the outdoor gear from Trailstock.
+
+![StudyMarket showing its own supplies and Trailstock gear](screenshots/studymarket-live.jpg)
+
+### Local demo and editing
+
+The following two screenshots use the test supplier from `demo.js`. The Aspen Daypack row shows the edit and delete controls available to its creator.
 
 ![Trailstock local inventory and external test supplier](screenshots/catalog.jpg)
 
