@@ -1,0 +1,12 @@
+{
+  "name": "trailstock",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests.js",
+    "demo": "node demo.js",
+    "build": "node build.js"
+  }
+}

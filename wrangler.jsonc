@@ -1,0 +1,16 @@
+{
+  "name": "trailstock-rest",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "build": { "command": "node build.js" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "trailstock-72709",
+      "database_id": "fe750f1c-9cc1-4d71-965b-c647a6de7c3f",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
