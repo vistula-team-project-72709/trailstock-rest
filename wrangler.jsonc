@@ -4,6 +4,9 @@
   "compatibility_date": "2026-04-01",
   "workers_dev": true,
   "keep_vars": true,
+  "vars": {
+    "PARTNER_API_URL": "https://study-market-ruby.vercel.app/api/products"
+  },
   "build": { "command": "node build.js" },
   "d1_databases": [
     {

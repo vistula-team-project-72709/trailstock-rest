@@ -43,6 +43,19 @@ function validate(item) {
   return {name:name.trim(), category:category.trim(), price, stock}
 }
 
+function partnerProduct(row) {
+  const {id, name, price, stock = null, currency = 'PLN', description, category} = row ?? {}
+  const validId = Number.isSafeInteger(id) || (typeof id === 'string' && id.trim().length > 0)
+  if (!validId || typeof name !== 'string' || !name.trim() ||
+      typeof currency !== 'string' || currency !== 'PLN' ||
+      !Number.isFinite(price) || price < 0 ||
+      (stock !== null && (!Number.isSafeInteger(stock) || stock < 0))) throw new Error('Invalid supplier record')
+  const item = {id, name:name.trim(), price, stock,
+    category:typeof category === 'string' && category.trim() ? category.trim() : 'Study supplies'}
+  if (typeof description === 'string' && description.trim()) item.description = description.trim()
+  return item
+}
+
 async function remote(url) {
   if (!url) return error('Partner API is not connected yet.', 503)
   try {
@@ -52,11 +65,7 @@ async function remote(url) {
     if (!response.ok) throw new Error()
     const rows = await readJson(response, 1000000)
     if (!Array.isArray(rows)) throw new Error()
-    return json(rows.map(row => {
-      const item = validate(row)
-      if (!item || !Number.isSafeInteger(row.id) || row.id <= 0) throw new Error()
-      return {id:row.id, ...item}
-    }))
+    return json(rows.map(partnerProduct))
   } catch {
     return error('Partner catalog unavailable. Try refreshing in a moment.', 502)
   }

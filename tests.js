@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { start } from './server.js'
+import { createServer } from 'node:http'
 
 async function serve(t, options = {}, file = ':memory:') {
   const app = start(0,file,options)
@@ -61,6 +62,27 @@ test('Unconfigured or invalid external responses leave local products available'
   const a = await serve(t,settings)
   assert.equal((await fetch(a.partner)).status,503)
   settings.PARTNER_API_URL = a.url + '/api/store'
+  assert.equal((await fetch(a.partner)).status,502)
+  assert.equal((await get(a.products)).length,5)
+})
+
+test('StudyMarket sends PLN, descriptions and optional stock without categories', async t => {
+  let rows = [{id:5, name:'Document folder', description:'Fits A4', price:9.9, currency:'PLN', stock:0},
+    {id:'pencil', name:'Pencil', price:2.5}]
+  const supplier = createServer((req,res) => {
+    assert.equal(req.url,'/api/products')
+    assert.equal(req.headers['x-editor-key'],undefined)
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(rows))
+  }).listen(0,'127.0.0.1')
+  await once(supplier,'listening')
+  t.after(() => supplier.close())
+  const a = await serve(t,{PARTNER_API_URL:'http://127.0.0.1:'+supplier.address().port+'/api/products'})
+  const response = await fetch(a.partner,{headers:{'X-Editor-Key':key}})
+  assert.deepEqual(await response.json(),[
+    {id:5,name:'Document folder',description:'Fits A4',price:9.9,category:'Study supplies',stock:0},
+    {id:'pencil',name:'Pencil',price:2.5,category:'Study supplies',stock:null}
+  ])
+  rows = [{...rows[0],currency:'USD'}]
   assert.equal((await fetch(a.partner)).status,502)
   assert.equal((await get(a.products)).length,5)
 })

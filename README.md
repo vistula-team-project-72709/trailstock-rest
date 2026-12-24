@@ -5,22 +5,22 @@ An outdoor gear catalog for the Cross-Application REST API Integration assignmen
 | Student | ID | Repository | Application |
 | --- | --- | --- | --- |
 | Artem Yuhai | 72709 | [Trailstock](https://github.com/vistula-team-project-72709/trailstock-rest) | [Live application](https://trailstock-rest.ayuhai1.workers.dev/) · [Products API](https://trailstock-rest.ayuhai1.workers.dev/api/products) |
-| Kyrylo Yun | 71608 | Pending | Pending |
+| Kyrylo Yun | 71608 | [StudyMarket](https://github.com/vistula-team-project-71608/study-market) | [Live application](https://study-market-ruby.vercel.app/) · [Products API](https://study-market-ruby.vercel.app/api/products) |
 
 **Public application** — https://trailstock-rest.ayuhai1.workers.dev/
 
 **Endpoint for the partner backend** — https://trailstock-rest.ayuhai1.workers.dev/api/products
 
-**Integration status** — local CRUD and the public REST response were verified on Cloudflare. Two-way exchange was tested with two local HTTP servers. The live partner connection is pending.
+**Supplier endpoints** — [StudyMarket products in Trailstock](https://trailstock-rest.ayuhai1.workers.dev/api/external) · [Trailstock products in StudyMarket](https://study-market-ruby.vercel.app/api/external-products)
 
 ## Architecture
 
 ```mermaid
 flowchart TB
   A["Trailstock web UI"] --> B["Trailstock backend · 72709"]
-  C["Partner web UI"] --> D["Partner backend · 71608"]
-  B -->|Local CRUD| E[("Trailstock database")]
-  D -->|Local CRUD| F[("Partner database")]
+  C["StudyMarket web UI"] --> D["StudyMarket backend · 71608"]
+  B -->|Local CRUD| E[("Trailstock D1")]
+  D -->|Local CRUD| F[("StudyMarket PostgreSQL")]
   B -->|GET /api/products| D
   D -->|GET /api/products| B
 ```
@@ -41,10 +41,10 @@ node server.js
 
 Open [the catalog](http://127.0.0.1:8080) or [the JSON API](http://127.0.0.1:8080/api/products). The first product request initializes five sample products. The local database is saved in `trailstock.sqlite`. Stop with Ctrl+C.
 
-To connect to the partner, set `PARTNER_API_URL` to the complete HTTPS product-list endpoint before starting the server. In PowerShell, replace the example address below with the real URL.
+To connect to the partner, set `PARTNER_API_URL` to the complete HTTPS product-list endpoint before starting the server. From the repository folder in PowerShell, run the following commands.
 
 ```powershell
-$env:PARTNER_API_URL = "https://partner.example/api/products"
+$env:PARTNER_API_URL = "https://study-market-ruby.vercel.app/api/products"
 node server.js
 ```
 
@@ -64,7 +64,9 @@ For a two-way test, stop the single server and run `node demo.js`. Open [Trailst
 
 ### Partner contract
 
-Send a plain GET request without an editor key. Return a JSON array with positive integer IDs, a name (1–80 characters), category (1–36 characters), price in PLN (0–999999.99 with at most two decimal places) and integer stock (0–99999). Each ID belongs to its source. Empty catalogs return `[]`.
+Both backends request `GET /api/products` without an editor key. The [shared format](https://github.com/vistula-team-project-71608/study-market/blob/main/docs/api-contract.md) requires an ID, a name and a numeric price. Prices are in PLN. Each ID belongs to its source. Empty catalogs return `[]`.
+
+Trailstock requires a name (1–80 characters), category (1–36 characters), price (0–999999.99 with at most two decimal places) and integer stock (0–99999) for local writes. StudyMarket supplies a description and currency. Trailstock displays the description under the product name, uses “Study supplies” when the category is missing and shows “Unknown” when stock is absent.
 
 ```sh
 curl https://trailstock-rest.ayuhai1.workers.dev/api/products
@@ -110,7 +112,7 @@ Invalid input returns 400, an absent or invalid key returns 401, a different own
 
 ## Deployment
 
-The Worker uses the same REST handler as the local server. Run `node build.js` to bundle the interface and backend. Cloudflare D1 is bound as `DB`. The table definition is in `drizzle/0000_products.sql`. For a separate deployment, create a separate D1 database, change its name and ID in `wrangler.jsonc`, apply the SQL schema and deploy with Wrangler. Set `PARTNER_API_URL` in the Worker's runtime settings and redeploy. The partner should point their backend at Trailstock's public `/api/products` route.
+The Worker uses the same REST handler as the local server. Run `node build.js` to bundle the interface and backend. Cloudflare D1 is bound as `DB`. The table definition is in `drizzle/0000_products.sql`. For a separate deployment, create a separate D1 database, change its name and ID in `wrangler.jsonc`, apply the SQL schema and deploy with Wrangler. `wrangler.jsonc` sets the Worker's `PARTNER_API_URL` to `https://study-market-ruby.vercel.app/api/products`. Pushing changes to `main` triggers a Cloudflare build.
 
 ## Screenshots
 

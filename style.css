@@ -51,6 +51,11 @@ td:nth-child(3){font-weight:600}
 .badge{font-size:.86rem;font-weight:600;color:#1b6848;background:#e6f5eb;border-radius:7px;padding:4px 9px;white-space:nowrap}
 .low{background:#fff1d7;color:#874f06}
 .out{background:#feeae7;color:#a2382e}
+.unknown{background:#edf1ef;color:#53645d}
+.description{margin:-8px 0 4px 61px;font-size:.875rem;color:var(--muted)}
+@media(max-width:850px){.description{margin-left:56px}}
+@media(max-width:700px){.description{margin:2px 0 12px 56px}}
+@media(max-width:400px){.description{margin-left:45px}}
 .actions{justify-content:flex-end;gap:6px}
 .actions .icon{min-height:36px;width:36px;padding:0;border:none;color:#46645a}
 .icon:last-child:hover,.danger:hover{color:#ac3227;background:#fcece9}

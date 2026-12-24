@@ -54,6 +54,7 @@ function node(tag, content, cls) {
   return element
 }
 function availability(row) {
+  if (row.stock == null) return 'unknown'
   return row.stock === 0 ? 'out' : row.stock <= 5 ? 'low' : 'in'
 }
 function render(type) {
@@ -78,11 +79,13 @@ function render(type) {
     const tr = body.insertRow()
     const name = node('div',row.name,'product')
     name.insertAdjacentHTML('afterbegin',thumbnail(row.category))
-    tr.insertCell().append(name)
+    const productCell = tr.insertCell()
+    productCell.append(name)
+    if (row.description) productCell.append(node('div',row.description,'description'))
     tr.insertCell().textContent = row.category
     tr.insertCell().textContent = currency.format(row.price)
     const status = availability(row)
-    const label = {out:'Out of stock',low:row.stock+' left',in:row.stock+' in stock'}[status]
+    const label = {out:'Out of stock',low:row.stock+' left',in:row.stock+' in stock',unknown:'Unknown'}[status]
     tr.insertCell().append(node('span',label,'badge '+status))
     const actions = node('div',undefined,'actions')
     tr.insertCell().append(actions)
